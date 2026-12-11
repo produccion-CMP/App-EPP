@@ -1,5 +1,5 @@
-const VERSION = 'epp-v1';
-const BASE = ['./', 'index.html', 'app.css?v=1', 'epp.css?v=1', 'config.js?v=1', 'core.js?v=1', 'datos.js?v=1', 'graficos.js?v=1', 'vistas.js?v=1', 'control.js?v=1', 'informes.js?v=1', 'cola.js?v=1', 'admin.js?v=1', 'app.js?v=1', 'logo-cmp.png', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const VERSION = 'epp-v2';
+const BASE = ['./', 'index.html', 'app.css?v=2', 'epp.css?v=2', 'config.js?v=2', 'core.js?v=2', 'datos.js?v=2', 'graficos.js?v=2', 'vistas.js?v=2', 'control.js?v=2', 'informes.js?v=2', 'cola.js?v=2', 'admin.js?v=2', 'app.js?v=2', 'logo-cmp.png', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 const EXTERNOS = ['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'];
 
 self.addEventListener('install', e => {
@@ -18,6 +18,10 @@ self.addEventListener('fetch', e => {
   const propio = u.origin === self.location.origin;
   const permitido = propio || u.hostname === 'cdnjs.cloudflare.com' || u.hostname.endsWith('gstatic.com') || u.hostname === 'fonts.googleapis.com';
   if (!permitido) return;
+  if (propio && /\/config\.js$/.test(u.pathname)) {
+    e.respondWith(fetch(r, { cache: 'no-store' }).then(res => { const copia = res.clone(); caches.open(VERSION).then(c => c.put(r, copia)); return res; }).catch(() => caches.match(r)));
+    return;
+  }
   if (r.mode === 'navigate') {
     e.respondWith(fetch(r).then(res => { const copia = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copia)); return res; }).catch(() => caches.match('index.html')));
     return;
