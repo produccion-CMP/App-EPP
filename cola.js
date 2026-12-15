@@ -105,7 +105,7 @@ const Cola = {
     const manual = this.modo() === 'manual';
     b.hidden = !Sesion.p && !off;
     b.className = 'btn ghost sm cola-b' + (off ? ' off' : '') + (err ? ' err' : '') + (this.procesando ? ' sync' : '') + (manual && mios.length ? ' manual' : '') + (!mios.length && !off && !this.procesando ? ' aldia' : '');
-    b.innerHTML = '<i></i>' + (off ? 'Sin conexión' : this.procesando ? 'Guardando' : manual ? (mios.length ? 'Guardar todo' : 'Guardado manual') : 'Pendientes') + (mios.length ? '<b>' + mios.length + '</b>' : '');
+    b.innerHTML = '<i></i>' + (off ? 'Sin conexión' : this.procesando ? 'Guardando' : manual ? (mios.length ? 'Guardar todo' : 'Guardado manual') : mios.length ? 'Pendientes' : 'Al día') + (mios.length ? '<b>' + mios.length + '</b>' : '');
     b.title = off ? 'Sin conexión: lo que registres se guarda y se envía al volver la señal' : manual ? 'Guardado manual: tocá para revisar y guardar todo' : (mios.length ? mios.length + ' registro(s) guardándose en segundo plano' : 'Todo guardado. Tocá para elegir guardado automático o al final');
   },
   modal() {

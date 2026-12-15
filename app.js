@@ -4,7 +4,7 @@ const VISTAS = {
   resumen: { v: VResumen, t: 'Resumen', ok: () => true },
   personas: { v: VPersonas, t: 'Personas', ok: () => puede('ver.personas') },
   registros: { v: VRegistros, t: 'Registros', ok: () => puede('ver.personas') },
-  stock: { v: VStock, t: 'Stock y entregas', ok: () => puede('ver.personas') },
+  stock: { v: VStock, t: 'Stock', ok: () => puede('ver.personas') },
   inspeccion: { v: VInspeccion, t: 'Control', ok: () => puede('control.cargar'), oculta: true },
   admin: { v: VAdmin, t: 'Admin', ok: () => puede('admin.usuarios') }
 };
@@ -152,7 +152,8 @@ const Reloj = {
     if (App.M && Sesion.p && puede('control.cargar')) {
       const hoy = isoDia(ta.fecha);
       const n = new Set(App.M.controles.filter(c => c.iso === hoy && c.turno === ta.turno).map(c => c.dni)).size;
-      $('#turnoResta').textContent = n ? n + ' controlado(s) en este turno' : 'sin controles en este turno';
+      $('#turnoResta').textContent = n ? n + (n === 1 ? ' controlado' : ' controlados') : 'sin controles';
+      $('#turnoResta').title = n + ' persona(s) controlada(s) en el turno ' + ta.turno;
       $('#turnoProg').style.width = Math.min(100, n * 20) + '%';
     } else {
       $('#turnoResta').textContent = '';

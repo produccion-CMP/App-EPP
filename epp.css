@@ -199,3 +199,47 @@ a.fila-b { text-decoration: none; color: inherit; }
 .cola-b.manual { border-color: var(--accent); color: var(--accent); }
 .cfg-t input[data-k=nombre] { font-weight: 700; text-transform: uppercase; }
 .cola-b.aldia i { background: var(--ok); }
+
+.reloj-info { width: auto; min-width: 0; }
+.reloj-fecha { display: block; white-space: nowrap; }
+.turno-resta { overflow: visible; text-overflow: clip; }
+.reloj-turno { flex-wrap: nowrap; }
+@media (min-width: 861px) and (max-width: 1780px) {
+  :root { --top-h: 112px; }
+  .top { flex-wrap: wrap; height: var(--top-h); align-content: center; row-gap: 6px; padding: 6px 20px; }
+  .brand { order: 1; }
+  .top-right { order: 2; margin-left: auto; }
+  .nav { order: 3; flex: 1 1 100%; padding: 2px 0 0; overflow: visible; }
+  .nav a { padding: 7px 14px; font-size: .9rem; }
+  .brand-t { display: block; }
+  .reloj, .reloj-info { display: flex; }
+}
+@media (min-width: 861px) and (max-width: 1180px) {
+  .brand small { display: none; }
+  .turno-resta { display: inline; }
+}
+@media (min-width: 861px) and (max-width: 1020px) {
+  .brand-t { display: none; }
+  #btnControl span { display: none; }
+  .reloj-fecha { display: none; }
+}
+@media (max-width: 860px) {
+  .nav a { white-space: normal; line-height: 1.15; font-size: .74rem; padding: 7px 2px; }
+  .top-right { gap: 2px; }
+  .top-right .btn.icon { padding: 7px; }
+  #btnControl span { display: none; }
+  .cola-b { padding: 6px 8px; }
+}
+@media (max-width: 480px) {
+  .brand-t { display: none; }
+  #btnExportar, #btnTema { display: none; }
+}
+.reloj-info { display: flex; flex-direction: column; gap: 3px; }
+.ri-1, .ri-2 { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ri-1 .reloj-fecha { font-size: .72rem; font-weight: 700; display: inline; }
+.ri-2 .turno-resta, .ri-2 .actualizado { font-size: .64rem; }
+.ri-2 .turno-resta:not(:empty)::after { content: '·'; margin-left: 8px; color: var(--faint); }
+.reloj { padding: 5px 12px 5px 10px; }
+@media (min-width: 861px) and (max-width: 1020px) {
+  .ri-1 .reloj-fecha { display: none; }
+}
