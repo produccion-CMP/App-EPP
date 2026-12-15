@@ -42,6 +42,7 @@ const ICON = {
   descargar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>',
   casco: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M5 17a7 7 0 0 1 14 0M12 6v4M9 7.5V11M15 7.5V11"/></svg>',
   persona: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  dado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
   alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg>',
   flecha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
@@ -95,12 +96,13 @@ const Sesion = {
 const Perfil = { publico: null, get actual() { return Sesion.p || this.publico; } };
 const puede = (...ks) => !!(Perfil.actual && ks.some(k => Perfil.actual.permisos.includes(k)));
 
-const ESCRITURAS = ['controlGuardar', 'controlEliminar', 'controlReasignar', 'faltanteEntregar'];
+const ESCRITURAS = ['controlGuardar', 'controlEliminar', 'controlReasignar', 'faltanteEntregar', 'entregaRegistrar', 'articuloGuardar', 'stockIngreso', 'stockAjuste', 'configEppGuardar'];
 
 async function api(accion, params) {
   if (!window.CONFIG || !CONFIG.API_URL) throw new ErrorApi('Falta configurar API_URL en config.js', true);
   const cuerpo = Object.assign({ accion: accion }, params || {});
-  if (ESCRITURAS.includes(accion) && cuerpo.conDatos !== false) cuerpo.conDatos = true;
+  if (accion === 'lote') cuerpo.conDatos = !!cuerpo.conDatos;
+  else if (ESCRITURAS.includes(accion) && cuerpo.conDatos !== false) cuerpo.conDatos = true;
   else delete cuerpo.conDatos;
   if (accion !== 'login') {
     if (Sesion.datos) cuerpo.token = Sesion.datos.token;

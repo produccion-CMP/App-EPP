@@ -24,6 +24,64 @@ Las hojas diarias (`22-oct-26`, …) se reemplazan por dos hojas únicas:
 - Las filas cuyo DNI no coincide con el nombre en BD quedan **marcadas para revisar**: AGUDO, ALBORNOZ y ANDRADA, 10 registros. Se corrigen en *Registros › Para revisar*, reasignando el registro a la persona correcta o confirmándolo.
 - Las hojas diarias originales **no se modifican ni se borran**.
 
+## Versión 4: stock importado, depósitos y carga fluida
+
+### Actualizar desde la v3
+1. En Apps Script, reemplazá `Code.gs` y agregá un archivo nuevo **`Importacion.gs`** con el contenido de `apps-script/Importacion.gs`.
+2. Ejecutá **`configurar()`**, que suma las categorías nuevas a *Config EPP* y la columna *Depósito* a *Stock EPP*. Después ejecutá **`importarStockInicial()`** una sola vez; si se repite, no hace nada.
+3. *Gestionar implementaciones › Editar › Nueva versión*.
+4. Subí todos los archivos del zip al repo; es nuevo `optimista.js`.
+
+### Stock importado (planilla STOCK ROPA-EPP GRUPO MP 2026)
+- 274 artículos en 3 depósitos (CMP 145, PC 82, Campo 47) y 1.459 unidades. Cada ingreso queda en *Movimientos Stock* con la cuenta usada en Observaciones.
+- **EPP-CMP**: Stock actual (sept.) + recibido sept. − pedidos sept.–nov.
+- **Ropa CMP**: bloque de stock + recibido junio − entregado junio. No incluye el bloque TDA. La fila del talle 56 de junio estaba corrida una columna y se tomó corregida.
+- **Calzado, botas y lluvia CMP**: último «Stock actual» − pedidos posteriores.
+- **PC**: último «Stock actual» de EPP y calzado, y bloque de ropa + recibido junio.
+- **Campo**: «Stock actual» o ingreso − consumos, + ingreso de junio, y las botas con el ingreso del 09/06.
+- **9 artículos con cálculo negativo** se cargaron en 0 y quedan marcados **Revisar**: gafas transparentes AP 101 (−33), protector burbuja (−2) y 7 talles de ropa CMP. Corregilos con *Ajuste* una vez contados.
+- Categorías nuevas para stock y asignación, sin obligación por grupo: Faja lumbar, Trabajo en altura, Guantes de vaqueta, Guantes químicos, Protección química, Equipo de lluvia, Botas, Ropa térmica y Otros. Los delantales de soldador van como *Delantal de descarne*, los vidrios como *Máscara para soldar* y los filtros y N95 como *Protección resp*. Se agregan otras desde *Vida útil y talles › Nueva categoría*.
+
+### Carga fluida
+- Toda escritura (controles, entregas, artículos, ingresos, ajustes, configuración, correcciones) se ve **al instante** y se guarda **en segundo plano**, en lotes de hasta 20 en un solo pedido al servidor y con un único bloqueo de la planilla.
+- Se puede seguir cargando mientras se guarda. El indicador muestra *Guardando*, *Pendientes* o *Al día*.
+- **Modo «Al final (manual)»**: los registros se acumulan y se envían juntos con «Guardar todo». Se elige tocando el indicador.
+- Sin conexión se acumulan y salen al volver la señal. Los reenvíos no duplican, porque cada registro lleva un ID único.
+- Si el servidor rechaza un registro (por ejemplo, por stock insuficiente), queda marcado con el motivo para reintentarlo o descartarlo, y la pantalla vuelve al dato real.
+
+## Versión 3: control aleatorio, stock y entregas
+
+### Actualizar desde la v2
+1. Reemplazá `Code.gs` en Apps Script y ejecutá **`configurar()`** de nuevo. No borra nada: crea las hojas **Stock EPP**, **Movimientos Stock**, **Entregas EPP** y **Config EPP** y agrega las columnas *Obligatorio*, *Asignado* y *Observación* al final de **Detalle EPP**.
+2. *Gestionar implementaciones › Editar › Nueva versión* (la URL no cambia).
+3. En el repo: subí todos los archivos del zip y **borrá `control.js`**, que reemplaza `inspeccion.js`.
+
+### Turnos
+T1 de 22:00 del día anterior a 06:00 · T2 de 06:00 a 14:00 · T3 de 14:00 a 22:00. Un control de T1 a las 23:00 queda en la fecha del día siguiente. Los turnos viejos se leen así: Mañana como T2, Tarde como T3 y Noche como T1.
+
+### Control (botón «Iniciar control»)
+- Toma el turno y la fecha actuales; se pueden cambiar para cargar algo atrasado (hasta 7 días, sin límite para supervisores).
+- **Búsqueda rápida** por apellido, nombre, DNI o puesto: Enter abre el primero.
+- **Sorteo** de 1 a 5 personas activas, con filtro de sector. Da más peso a quien hace más tiempo no se controla. «No está · otro» lo reemplaza por otra persona sorteada.
+- La ficha muestra los EPP obligatorios del grupo, con la última entrega y su vencimiento. Cada uno se marca Usa / No usa / N/A («no aplica hoy»).
+- **Agregar elemento**: suma un EPP fuera de su grupo. Si se marca «asignado por cubrir puesto» pasa a ser **obligatorio** en ese control y exige observación; si no, queda como control informativo.
+- **Entregas** dentro del control: elemento, artículo de stock (descuenta), talle, cantidad, fecha, vida útil y motivo. Al marcar «No usa» aparece el botón «Entregar».
+
+### KPI (por control)
+- **Cumplimiento** = EPP obligatorios usados ÷ EPP obligatorios controlados. No cuentan «No aplica hoy» ni los no obligatorios.
+- **Controles sin faltas**: % de controles con todos los obligatorios.
+- **Inspecciones**: cantidad de combinaciones fecha + turno con controles y promedio por semana. La evolución se grafica **por inspección**, no por día.
+- **Cobertura de plantilla**: % de activos controlados al menos una vez en el período.
+- **EPP a reponer** (vencidos + pendientes) y **stock bajo mínimo**.
+- En el histórico migrado, «obligatorio» se calcula con la matriz Grupos según el grupo registrado en cada control.
+
+### Stock y entregas
+- **Artículo** = EPP + marca + modelo + talle, con características, mínimo y observaciones. Al crearlo se eligen varios talles a la vez, con cantidad inicial opcional.
+- **Ingreso**: cantidad por talle, proveedor, remito y observaciones. **Ajuste** con motivo obligatorio.
+- El stock se calcula con los movimientos (ingresos − entregas ± ajustes) y se copia en la columna *Stock actual*. No se puede entregar más de lo que hay.
+- **Vida útil y talles** por EPP (hoja Config EPP): la vida útil se propone en cada entrega y define el próximo recambio. Los valores iniciales son de referencia y conviene ajustarlos a criterio de HyS y del fabricante.
+- **Reponer**: vencidos o por vencer (aviso 30 días antes) y pendientes de entrega, con botón «Entregar».
+
 ## Roles
 | Permiso | Admin | Supervisor HyS | Controlador | Lector |
 |---|:-:|:-:|:-:|:-:|
@@ -31,6 +89,7 @@ Las hojas diarias (`22-oct-26`, …) se reemplazan por dos hojas únicas:
 | Cargar controles (hasta 7 días atrás, propios) | ✓ | ✓ | ✓ | |
 | Editar o eliminar cualquier control | ✓ | ✓ | | |
 | Registrar entregas de EPP | ✓ | ✓ | | |
+| Gestionar stock (artículos, ingresos, ajustes, vida útil) | ✓ | ✓ | | |
 | Corregir registros para revisar | ✓ | ✓ | | |
 | Exportar | ✓ | ✓ | ✓ | |
 | Informes PDF y correo | ✓ | opcional | | |

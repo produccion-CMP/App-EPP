@@ -2,13 +2,13 @@
 
 const VISTAS = {
   resumen: { v: VResumen, t: 'Resumen', ok: () => true },
-  control: { v: VControl, t: 'Control', ok: () => puede('control.cargar') },
   personas: { v: VPersonas, t: 'Personas', ok: () => puede('ver.personas') },
   registros: { v: VRegistros, t: 'Registros', ok: () => puede('ver.personas') },
-  faltantes: { v: VFaltantes, t: 'Entregas', ok: () => puede('ver.personas') },
+  stock: { v: VStock, t: 'Stock y entregas', ok: () => puede('ver.personas') },
+  inspeccion: { v: VInspeccion, t: 'Control', ok: () => puede('control.cargar'), oculta: true },
   admin: { v: VAdmin, t: 'Admin', ok: () => puede('admin.usuarios') }
 };
-const SIN_FILTROS = ['admin', 'control'];
+const SIN_FILTROS = ['admin', 'inspeccion', 'stock'];
 
 const Cargador = {
   t: 0,
@@ -44,9 +44,10 @@ function rutaActual() {
 
 function construirNav() {
   const nav = $('#nav');
-  nav.innerHTML = '<span class="pill" id="navPill"></span>' + Object.keys(VISTAS).filter(k => VISTAS[k].ok()).map(k => '<a href="#/' + k + '" data-v="' + k + '">' + VISTAS[k].t + '</a>').join('');
+  nav.innerHTML = '<span class="pill" id="navPill"></span>' + Object.keys(VISTAS).filter(k => VISTAS[k].ok() && !VISTAS[k].oculta).map(k => '<a href="#/' + k + '" data-v="' + k + '">' + VISTAS[k].t + '</a>').join('');
  const p = Sesion.p;
   $('#btnInforme').hidden = !puede('informe.generar');
+  $('#btnControl').hidden = !puede('control.cargar');
   $('#btnExportar').hidden = !puede('exportar');
   $('#btnCalidad').hidden = !puede('ver.personas');
   $('#btnIngresar').hidden = !!p;
@@ -58,7 +59,9 @@ function construirNav() {
 function moverPillNav() {
   const on = $('#nav a.on');
   const p = $('#navPill');
-  if (!on || !p) return;
+  if (!p) return;
+  p.style.opacity = on ? 1 : 0;
+  if (!on) return;
   p.style.left = on.offsetLeft + 'px';
   p.style.width = on.offsetWidth + 'px';
 }
@@ -144,14 +147,13 @@ const Reloj = {
     h.innerHTML = String(ahora.getHours()).padStart(2, '0') + '<i class="' + (ahora.getSeconds() % 2 ? 'off' : '') + '">:</i>' + String(ahora.getMinutes()).padStart(2, '0');
     const f = ahora.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
     $('#relojFecha').textContent = f.charAt(0).toUpperCase() + f.slice(1);
-    $('#turnoChip').textContent = 'Turno ' + Turno.actual();
+    const ta = Datos.turnoActual(ahora);
+    $('#turnoChip').textContent = ta.turno + ' · ' + ({ T1: '22–06', T2: '06–14', T3: '14–22' })[ta.turno];
     if (App.M && Sesion.p && puede('control.cargar')) {
-      const hoy = isoDia(hoy0());
-      const t = Turno.actual();
-      const activos = App.M.personas.filter(p => p.activo).length;
-      const n = new Set(App.M.controles.filter(c => c.iso === hoy && c.turno === t).map(c => c.dni)).size;
-      $('#turnoResta').textContent = n + '/' + activos + ' registrados';
-      $('#turnoProg').style.width = (activos ? n / activos * 100 : 0).toFixed(1) + '%';
+      const hoy = isoDia(ta.fecha);
+      const n = new Set(App.M.controles.filter(c => c.iso === hoy && c.turno === ta.turno).map(c => c.dni)).size;
+      $('#turnoResta').textContent = n ? n + ' controlado(s) en este turno' : 'sin controles en este turno';
+      $('#turnoProg').style.width = Math.min(100, n * 20) + '%';
     } else {
       $('#turnoResta').textContent = '';
       $('#turnoProg').style.width = '0%';
@@ -198,6 +200,7 @@ function ocupado() {
 function aplicarDatos(crudo, o) {
   const habia = !!App.M;
   App.M = Datos.normalizar(crudo);
+  Optimista.aplicarTodo(App.M);
   if (Sesion.datos) {
     if (crudo.perfil && crudo.perfil.publico) { Sesion.cerrar(); Perfil.publico = crudo.perfil; }
     else Sesion.perfil(crudo.perfil);
@@ -214,7 +217,7 @@ function aplicarDatos(crudo, o) {
   $('#btnCalidad').dataset.n = nq || '';
   construirNav();
   if (habia && ocupado()) {
-    if (App.vista === 'control') VControl.lista();
+    if (App.vista === 'inspeccion') VInspeccion.actualizar();
     else if (App.vista !== 'admin') refrescarTodo();
     return;
   }
@@ -345,7 +348,10 @@ document.addEventListener('DOMContentLoaded', () => {
   Tema.icono();
   $('#btnRefrescar').innerHTML = ICON.refrescar;
   $('#btnCalidad').innerHTML = ICON.calidad;
-  $('#btnInforme').innerHTML = ICON.informe + '<span>Informe</span>';
+  $('#btnInforme').innerHTML = ICON.informe;
+  $('#btnInforme').title = 'Informe PDF o por correo';
+  $('#btnControl').innerHTML = ICON.casco + '<span>Iniciar control</span>';
+  $('#btnControl').onclick = () => { if (App.M && puede('control.cargar')) VInspeccion.iniciar(); };
   $('#btnTema').onclick = () => Tema.ciclar();
   $('#btnRefrescar').onclick = () => cargar(true);
   $('#btnCalidad').onclick = () => { if (App.M) mostrarCalidad(); };

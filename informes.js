@@ -6,7 +6,10 @@ const Exportar = {
     { k: 'controles', t: 'Controles', d: 'Una fila por persona, día y turno, con su % de cumplimiento.' },
     { k: 'planilla', t: 'Formato planilla', d: 'Una columna por EPP, como las hojas diarias anteriores.' },
     { k: 'personas', t: 'Resumen por persona', d: 'Cumplimiento, faltas y alertas de cada persona.' },
-    { k: 'faltantes', t: 'EPP a entregar', d: 'Pendientes de entrega actuales.' }
+    { k: 'faltantes', t: 'EPP a entregar', d: 'Pendientes de entrega actuales.' },
+    { k: 'entregas', t: 'Entregas', d: 'Todas las entregas con talle, artículo y próximo recambio.' },
+    { k: 'stock', t: 'Stock', d: 'Artículos con stock actual y mínimo.' },
+    { k: 'movimientos', t: 'Movimientos de stock', d: 'Ingresos, entregas y ajustes.' }
   ],
   abrir() {
     if (!puede('exportar')) return;
@@ -32,10 +35,10 @@ const Exportar = {
   },
   num(v) { return v == null ? '' : String(Math.round(v * 10000) / 10000).replace('.', ','); },
   detalle(F, r) {
-    const out = [['Fecha', 'Turno', 'DNI', 'Persona', 'Sector', 'Puesto', 'Grupo', 'EPP', 'Estado', 'Cumple', 'Motivo', 'Fecha entrega', 'Entregó', 'Controlador', 'Origen', 'ID control']];
+    const out = [['Fecha', 'Turno', 'DNI', 'Persona', 'Sector', 'Puesto', 'Grupo', 'EPP', 'Obligatorio', 'Asignado', 'Estado', 'Cumple', 'Motivo', 'Observación', 'Fecha entrega', 'Entregó', 'Controlador', 'Origen', 'ID control']];
     this.ctrls(F, r).forEach(c => c.items.forEach(it => {
       if (F.epp.length && !F.epp.includes(it.epp)) return;
-      out.push([fmtFC(c.fecha), c.turno, c.dni, c.persona, c.sector, c.puesto, c.g1, it.epp, it.est === 'NC' ? 'NO CORRESPONDE' : it.est, it.est === 'SI' ? 1 : it.est === 'NO' ? 0 : '', it.motivo, it.entrega ? fmtFC(it.entrega) : '', it.entrego, c.controlador, c.origen, c.id]);
+      out.push([fmtFC(c.fecha), c.turno, c.dni, c.persona, c.sector, c.puesto, c.g1, it.epp, it.oblig ? 'SI' : 'NO', it.asig ? 'SI' : '', it.est === 'NC' ? 'NO APLICA' : it.est, it.oblig && it.est === 'SI' ? 1 : it.oblig && it.est === 'NO' ? 0 : '', it.motivo, it.obs, it.entrega ? fmtFC(it.entrega) : '', it.entrego, c.controlador, c.origen, c.id]);
     }));
     return out;
   },
@@ -62,6 +65,21 @@ const Exportar = {
   faltantes() {
     const out = [['DNI', 'Persona', 'Sector', 'Grupo', 'EPP', 'Motivo', 'Desde', 'Último control', 'Controles con la falta']];
     Datos.faltantes(App.M).forEach(f => out.push([f.dni, f.persona, f.sector, f.g1, f.epp, f.motivo, fmtFC(f.desde), fmtFC(f.ultimo), f.veces]));
+    return out;
+  },
+  entregas(F, r) {
+    const out = [['Fecha', 'DNI', 'Persona', 'EPP', 'Artículo', 'Descripción', 'Talle', 'Cantidad', 'Vida útil (días)', 'Próximo recambio', 'Motivo', 'Entregó', 'ID control', 'Observaciones']];
+    App.M.entregas.filter(e => !r || ((!r.desde || e.fecha >= r.desde) && (!r.hasta || e.fecha <= r.hasta))).filter(e => !F.epp.length || F.epp.includes(e.epp)).forEach(e => out.push([fmtFC(e.fecha), e.dni, e.persona, e.epp, e.art, e.desc, e.talle, e.cant, e.vida, e.prox ? fmtFC(e.prox) : '', e.motivo, e.entrego, e.idCtrl, e.obs]));
+    return out;
+  },
+  stock() {
+    const out = [['ID', 'EPP', 'Marca', 'Modelo', 'Talle', 'Características', 'Stock', 'Mínimo', 'Activo', 'Observaciones']];
+    App.M.articulos.forEach(a => out.push([a.id, a.epp, a.marca, a.modelo, a.talle, a.carac, a.stock, a.min, a.activo ? 'Sí' : 'No', a.obs]));
+    return out;
+  },
+  movimientos(F, r) {
+    const out = [['Fecha', 'Tipo', 'Artículo', 'EPP', 'Descripción', 'Talle', 'Cantidad', 'Proveedor', 'Remito / factura', 'Persona', 'Usuario', 'Observaciones']];
+    App.M.movimientos.filter(m => !r || ((!r.desde || m.fecha >= r.desde) && (!r.hasta || m.fecha <= r.hasta))).forEach(m => { const a = App.M.articulos.find(x => x.id === m.art) || {}; out.push([fmtFC(m.fecha), m.tipo, m.art, a.epp, a.desc, a.talle, m.cant, m.prov, m.remito, m.persona, m.usuario, m.obs]); });
     return out;
   },
   descargar(filas, nombre) {
@@ -138,8 +156,8 @@ const Informes = {
     let h = '<div style="font-family:Arial,Helvetica,sans-serif;color:#1c1c1e;max-width:820px">' +
       '<div style="border-bottom:3px solid #d96b3a;padding-bottom:8px;margin-bottom:10px"><div style="font-size:12px;color:#6e6e73;font-weight:bold;letter-spacing:.08em">CERÁMICA MARCOS PAZ · PLANTA CEVIL</div><h1 style="font-size:22px;margin:4px 0">Control de uso de EPP</h1><div style="font-size:13px;color:#6e6e73">' + esc(Filtros.etiquetaPeriodo()) + (filtros.length ? ' · ' + esc(filtros.join(' · ')) : '') + ' · generado ' + fmtFC(new Date()) + ' por ' + esc(Sesion.p ? Sesion.p.nombre : '') + '</div></div>';
     if (secc.includes('kpis')) {
-      const kp = [['Cumplimiento EPP', pctTxt(k.cumplimiento), fmt0(k.si) + ' de ' + fmt0(k.items) + ' EPP'], ['Personas con EPP completo', pctTxt(k.pctCompletos), fmt0(k.completos) + ' de ' + fmt0(k.evaluados) + ' controles'], ['Cobertura del control', pctTxt(k.cobertura), k.dias + ' día(s) · ' + k.base + ' activos'], ['Incumplimientos', fmt0(k.no), 'EPP no usados']];
-      h += '<table style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:8px -8px 14px"><tr>' + kp.map(x => '<td style="background:#f6f6f8;border-radius:10px;padding:10px 12px;vertical-align:top"><div style="font-size:11px;color:#6e6e73;font-weight:bold;text-transform:uppercase">' + x[0] + '</div><div style="font-size:24px;font-weight:bold;font-family:monospace;margin:2px 0">' + x[1] + '</div><div style="font-size:12px;color:#6e6e73">' + x[2] + '</div></td>').join('') + '</tr></table><p style="font-size:12px;color:#6e6e73">Meta de cumplimiento: ' + Math.round(meta * 100) + ' %. No se cuentan personas en otro turno, ausentes o de franco.</p>';
+      const kp = [['Cumplimiento EPP', pctTxt(k.cumplimiento), fmt0(k.si) + ' de ' + fmt0(k.items) + ' EPP obligatorios'], ['Controles sin faltas', pctTxt(k.pctCompletos), fmt0(k.completos) + ' de ' + fmt0(k.evaluados) + ' controles'], ['Inspecciones', fmt0(k.inspecciones), fmt1(k.porSemana) + ' por semana'], ['Cobertura de plantilla', pctTxt(k.cobertura), k.controlados + ' de ' + k.base + ' activos']];
+      h += '<table style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:8px -8px 14px"><tr>' + kp.map(x => '<td style="background:#f6f6f8;border-radius:10px;padding:10px 12px;vertical-align:top"><div style="font-size:11px;color:#6e6e73;font-weight:bold;text-transform:uppercase">' + x[0] + '</div><div style="font-size:24px;font-weight:bold;font-family:monospace;margin:2px 0">' + x[1] + '</div><div style="font-size:12px;color:#6e6e73">' + x[2] + '</div></td>').join('') + '</tr></table><p style="font-size:12px;color:#6e6e73">Meta de cumplimiento: ' + Math.round(meta * 100) + ' %. Indicadores por control: solo EPP obligatorios (exigidos por grupo o asignados por cubrir puesto); no cuentan «No aplica hoy» ni personas en otro turno, ausentes o de franco.</p>';
     }
     if (secc.includes('grupo')) h += h2('Cumplimiento por grupo') + tabla(['Grupo', 'Cumplimiento', 'EPP usados', 'Personas'], dim('g1'));
     if (secc.includes('epp')) h += h2('Cumplimiento por EPP') + tabla(['EPP', 'Cumplimiento', 'EPP usados', 'Personas'], dim('epp'));
