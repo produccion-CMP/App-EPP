@@ -29,6 +29,18 @@ const Optimista = {
     });
     M.entregas.sort((a, b) => a.fecha - b.fecha);
   },
+  personaGuardar(M, d) {
+    const dni = String(d.dni || '').replace(/\D/g, '');
+    const g1 = M.puestos[d.puesto] || '';
+    const s = new Set([].concat(M.grupos[g1] || [], M.grupos[d.g2] || []));
+    const datos = { dni, nombre: String(d.nombre || '').trim().toUpperCase().replace(/\s+/g, ' '), activo: d.activo !== false, sector: d.sector, puesto: d.puesto, g1, g2: d.g2 || '' };
+    Object.assign(datos, { req: M.epps.filter(e => s.has(e)), grupoTxt: [g1, d.g2].filter(Boolean).join(' + '), pend: true });
+    const p = M.porDni.get(dni);
+    if (p) Object.assign(p, datos); else { M.personas.push(datos); M.porDni.set(dni, datos); }
+    M.personas.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    if (!M.listas.sector.includes(d.sector)) M.listas.sector.push(d.sector);
+    if (!M.listas.puesto.includes(d.puesto)) M.listas.puesto.push(d.puesto);
+  },
   controlGuardar(M, d, it) {
     const p = M.porDni.get(d.dni);
     if (!p) return;

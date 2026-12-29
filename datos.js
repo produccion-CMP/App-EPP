@@ -47,7 +47,7 @@ const Datos = {
     const movimientos = (c.movimientos || []).map(m => ({ id: m[0], fecha: this.fecha(m[1]), tipo: m[2], art: m[3], cant: m[4], prov: m[5], remito: m[6], dni: m[7], persona: m[8], usuario: m[9], obs: m[10] })).filter(m => m.fecha).sort((a, b) => b.fecha - a.fecha);
     const uniq = (arr, orden) => { const u = Array.from(new Set(arr.filter(Boolean))); return orden ? orden.filter(x => u.includes(x)).concat(u.filter(x => !orden.includes(x)).sort()) : u.sort((a, b) => a.localeCompare(b, 'es')); };
     return {
-      version: c.version, generado: new Date(c.generado || Date.now()), config: c.config, epps, eppsGrupo: c.eppsGrupo || epps.slice(), depositos: c.depositos && c.depositos.length ? c.depositos : ['CMP'], grupos, nombresGrupo: Object.keys(grupos), cfgEpp: c.config.epp || {},
+      version: c.version, generado: new Date(c.generado || Date.now()), config: c.config, epps, eppsGrupo: c.eppsGrupo || epps.slice(), depositos: c.depositos && c.depositos.length ? c.depositos : ['CMP'], puestos: c.puestos || {}, sectoresLista: c.sectores || [], grupos, nombresGrupo: Object.keys(grupos), cfgEpp: c.config.epp || {},
       personas, porDni, controles, articulos, entregas, movimientos, calidad: c.calidad || [], perfil: c.perfil,
       listas: {
         sector: uniq(controles.map(x => x.sector).concat(personas.map(p => p.sector)), c.sectores),

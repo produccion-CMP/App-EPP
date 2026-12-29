@@ -244,13 +244,26 @@ const VPersonas = {
     $('#app').innerHTML = tarjeta(1, '', 'Personas', 'Cumplimiento de cada persona en el período y filtros elegidos · tocá una fila para ver su historial', '<div id="tPer"></div>', puede('informe.generar') ? '<button class="btn sm" id="perInf">' + ICON.informe + 'Informe de personas</button>' : '');
     this.t = Tabla.crear({
       cont: '#tPer', unidad: 'personas', placeholder: 'Buscar persona, sector, puesto…', orden: 'pct', dir: 1,
-      filas: () => Datos.personasResumen(App.M, Filtros.estado, rangoActual()),
+      filas: () => {
+        const l = Datos.personasResumen(App.M, Filtros.estado, rangoActual());
+        if (!this.inactivos) return l;
+        const ya = new Set(l.map(x => x.dni));
+        const F = Filtros.estado;
+        return l.concat(App.M.personas.filter(p => !p.activo && !ya.has(p.dni) && (F.grupo === '*' || p.g1 === F.grupo || p.g2 === F.grupo) && (!F.sector.length || F.sector.includes(p.sector))).map(p => ({ dni: p.dni, persona: p.nombre, sector: p.sector, puesto: p.puesto, grupo: p.grupoTxt, activo: false, controles: 0, registros: 0, pct: null, no: 0, ultimo: null, ultimoPct: null, diasSin: null, reincidente: false, faltantes: 0, vencidos: 0, revisar: false })));
+      },
+      barra: () => '<label class="chk"><input type="checkbox" id="perInact"' + (this.inactivos ? ' checked' : '') + '>Incluir inactivos</label>' + (puede('personal.gestionar') ? '<button class="btn sm pri" id="perNuevo">' + ICON.mas + 'Nuevo operario</button>' : ''),
+      despues: c => {
+        const i = $('#perInact', c);
+        if (i) i.onchange = () => { this.inactivos = i.checked; this.t.render(); };
+        const n = $('#perNuevo', c);
+        if (n) n.onclick = () => FichaPersona.abrir(null);
+      },
       texto: f => [f.persona, f.sector, f.puesto, f.grupo, f.dni].join(' '),
       id: f => f.dni,
       clic: dni => Drawer.persona(dni),
       vacio: 'Sin personas para estos filtros',
       cols: [
-        { k: 'persona', t: 'Persona', v: f => f.persona, h: f => '<b>' + esc(f.persona) + '</b>' + (f.activo ? '' : ' <span class="rol-chip">Inactivo</span>') + '<br><small class="muted">' + esc(f.puesto) + '</small>' },
+        { k: 'persona', t: 'Persona', v: f => f.persona, h: f => '<b>' + esc(f.persona) + '</b>' + (f.activo ? '' : ' <span class="rol-chip">Inactivo</span>') + (App.M.porDni.get(f.dni) && App.M.porDni.get(f.dni).pend ? ' <small class="txt-warn">guardando…</small>' : '') + '<br><small class="muted">' + esc(f.puesto) + '</small>' },
         { k: 'sector', t: 'Sector', v: f => f.sector, h: f => esc(f.sector) },
         { k: 'grupo', t: 'Grupo', v: f => f.grupo, h: f => esc(f.grupo) },
         { k: 'controles', t: 'Controles', r: 1, v: f => f.controles, h: f => '<span class="num">' + f.controles + '</span>' },
@@ -265,6 +278,55 @@ const VPersonas = {
     this.t.render();
     const bi = $('#perInf');
     if (bi) bi.onclick = () => Informes.abrir('personas');
+  }
+};
+
+const FichaPersona = {
+  abrir(dni) {
+    const M = App.M;
+    if (!puede('personal.gestionar')) return;
+    const p = dni ? M.porDni.get(dni) : null;
+    const puestos = Object.keys(M.puestos).sort((a, b) => a.localeCompare(b, 'es'));
+    const sectores = Array.from(new Set(M.sectoresLista.concat(M.personas.map(x => x.sector)).filter(Boolean)));
+    const panel = Modal.abrir('<h2>' + (p ? 'Editar datos' : 'Nuevo operario') + '</h2>' + (p ? '<p class="muted">El DNI identifica a la persona en todo el historial y no se puede cambiar.</p>' : '') + '<form class="form" id="fPer" novalidate>' +
+      '<label class="campo-f"><span>DNI</span><input id="pDni" inputmode="numeric" maxlength="12" placeholder="Sin puntos" value="' + esc(p ? p.dni : '') + '"' + (p ? ' disabled' : '') + '></label>' +
+      '<label class="campo-f"><span>Apellido y nombre</span><input id="pNom" maxlength="80" autocapitalize="characters" placeholder="PEREZ JUAN CARLOS" value="' + esc(p ? p.nombre : '') + '"></label>' +
+      '<label class="campo-f"><span>Sector</span><select id="pSec"><option value="">Elegí…</option>' + sectores.map(x => '<option' + (p && p.sector === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>' +
+      '<label class="campo-f"><span>Puesto</span><select id="pPue"><option value="">Elegí…</option>' + puestos.map(x => '<option' + (p && p.puesto === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>' +
+      '<div class="campo-f"><span>Grupo principal</span><b id="pG1" class="pg1">–</b><small class="muted">Sale del puesto (hoja Puestos)</small></div>' +
+      '<label class="campo-f"><span>Grupo secundario (opcional)</span><select id="pG2"></select></label>' +
+      '<div class="campo-f ancho"><span>Estado</span><label class="p-act"><span class="sw"><input type="checkbox" id="pAct"' + (!p || p.activo ? ' checked' : '') + '><i></i></span><b id="pActTxt"></b><small class="muted">Los inactivos no aparecen para controlar ni sortear; su historial se conserva.</small></label></div>' +
+      '<div class="campo-f ancho"><span>EPP obligatorios resultantes</span><div class="eps" id="pReq"></div><small class="muted">Con borde naranja: los que suma el grupo secundario.</small></div>' +
+      '<div class="acciones ancho"><button class="btn pri" id="pOk">' + ICON.ok + 'Guardar</button></div></form>', 'ancho');
+    let g2sel = p ? p.g2 : '';
+    const pintar = () => {
+      const g1 = M.puestos[$('#pPue', panel).value] || '';
+      if (g2sel === g1) g2sel = '';
+      $('#pG1', panel).textContent = g1 || '–';
+      $('#pG2', panel).innerHTML = '<option value="">Ninguno</option>' + M.nombresGrupo.filter(g => g !== g1).map(g => '<option' + (g === g2sel ? ' selected' : '') + '>' + esc(g) + '</option>').join('');
+      const s = new Set([].concat(M.grupos[g1] || [], M.grupos[$('#pG2', panel).value] || []));
+      const req = M.epps.filter(e => s.has(e));
+      $('#pReq', panel).innerHTML = req.length ? req.map(e => '<span class="ep' + ((M.grupos[g1] || []).includes(e) ? '' : ' ep-asig') + '">' + esc(Datos.corto(e)) + '</span>').join('') : '<small class="muted">Elegí el puesto</small>';
+    };
+    const act = () => { $('#pActTxt', panel).textContent = $('#pAct', panel).checked ? 'Activo' : 'Inactivo'; };
+    $('#pAct', panel).onchange = act;
+    act();
+    $('#pPue', panel).onchange = pintar;
+    $('#pG2', panel).onchange = () => { g2sel = $('#pG2', panel).value; pintar(); };
+    pintar();
+    $('#fPer', panel).onsubmit = e => {
+      e.preventDefault();
+      const d = { dni: $('#pDni', panel).value.replace(/\D/g, ''), nombre: $('#pNom', panel).value.trim().toUpperCase().replace(/\s+/g, ' '), sector: $('#pSec', panel).value, puesto: $('#pPue', panel).value, g2: $('#pG2', panel).value, activo: $('#pAct', panel).checked, nuevo: !p };
+      if (!/^\d{7,9}$/.test(d.dni)) { toast('El DNI debe tener 7 a 9 dígitos', 'warn'); return; }
+      if (!p && M.porDni.get(d.dni)) { toast('Ya existe una persona con ese DNI: ' + M.porDni.get(d.dni).nombre, 'warn', 5000); return; }
+      if (d.nombre.length < 5 || !/\s/.test(d.nombre)) { toast('Escribí apellido y nombre', 'warn'); return; }
+      if (!p && M.personas.some(x => norm(x.nombre) === norm(d.nombre))) { toast('Ya existe ' + d.nombre + ' con otro DNI', 'warn', 5000); return; }
+      if (!d.sector || !d.puesto) { toast('Elegí sector y puesto', 'warn'); return; }
+      Modal.cerrar();
+      guardarEnCola('personaGuardar', d, (p ? 'Editar ' : 'Alta ') + d.nombre + (p && p.activo !== d.activo ? (d.activo ? ' · activar' : ' · desactivar') : ''));
+      toast(p ? 'Datos actualizados' : d.nombre + ' dado de alta', 'ok', 2000);
+    };
+    setTimeout(() => $(p ? '#pNom' : '#pDni', panel).focus(), 80);
   }
 };
 
@@ -344,6 +406,7 @@ const Drawer = {
     const acc = [];
     if (p && puede('control.cargar') && p.activo) acc.push('<button class="btn sm pri" id="drCtrl">' + ICON.casco + 'Controlar ahora</button>');
     if (p && puede('faltantes.gestionar')) acc.push('<button class="btn sm" id="drEnt">' + ICON.mas + 'Registrar entrega</button>');
+    if (p && puede('personal.gestionar')) acc.push('<button class="btn sm" id="drEdit">' + ICON.editar + 'Editar datos</button>');
     if (acc.length) html += '<div class="dr-acc">' + acc.join('') + '</div>';
     html += '<div class="dr-res"><div><b class="num">' + pctTxt(its.length ? si / its.length : null) + '</b><span>cumplimiento histórico</span></div><div><b class="num">' + ev.length + '</b><span>controles evaluados</span></div><div><b class="num">' + falt.length + '</b><span>EPP a entregar</span></div></div>';
     if (p) html += '<h4>EPP obligatorios y vida útil</h4><ul class="mat-ver vida">' + p.req.map(e => {
@@ -361,6 +424,8 @@ const Drawer = {
     if (b) b.onclick = () => { this.cerrar(); Ficha.abrir(dni); };
     const be = $('#drEnt');
     if (be) be.onclick = () => { this.cerrar(); Entrega.abrir(dni); };
+    const bd = $('#drEdit');
+    if (bd) bd.onclick = () => { this.cerrar(); FichaPersona.abrir(dni); };
   },
   control(id) {
     const M = App.M;

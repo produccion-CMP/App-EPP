@@ -24,6 +24,25 @@ Las hojas diarias (`22-oct-26`, …) se reemplazan por dos hojas únicas:
 - Las filas cuyo DNI no coincide con el nombre en BD quedan **marcadas para revisar**: AGUDO, ALBORNOZ y ANDRADA, 10 registros. Se corrigen en *Registros › Para revisar*, reasignando el registro a la persona correcta o confirmándolo.
 - Las hojas diarias originales **no se modifican ni se borran**.
 
+## Versión 7: gestión de personal
+
+- Permiso nuevo **«personal.gestionar»**, incluido en los roles Administrador y Supervisor HyS. A otros usuarios se les puede dar desde Admin.
+- **Personas › Nuevo operario**: DNI, apellido y nombre, sector y puesto.
+  - El **grupo principal** se toma del puesto, según la hoja *Puestos*. El **grupo secundario** es opcional y no puede ser igual al principal.
+  - Muestra en vivo los EPP obligatorios que resultan, con borde naranja los que suma el grupo secundario.
+- **Editar datos** (desde el panel de la persona): nombre, sector, puesto, grupo secundario y estado **activo/inactivo**.
+  - El DNI no se cambia, porque identifica a la persona en todo el historial.
+  - Los inactivos no aparecen para controlar ni sortear; su historial se conserva.
+  - En Personas, «Incluir inactivos» los muestra.
+- Validaciones en el servidor:
+  - DNI de 7 a 9 dígitos y que no esté repetido.
+  - Nombre que no esté repetido con otro DNI.
+  - Puesto y sector que existan en *Puestos*, y grupos que existan en *Grupos*.
+- Se escribe en la hoja **BD**: una fila nueva al final con el formato y la validación de la fila 2. Si la columna *Grupo Principal* tiene una fórmula, se copia y no se pisa.
+- Las altas y ediciones se guardan en segundo plano como el resto de las cargas y quedan en *_Auditoria*.
+- **Actualizar**: reemplazá `Code.gs` y publicá una nueva versión; en el repo subí `vistas.js`, `datos.js`, `optimista.js`, `core.js`, `epp.css`, `index.html` y `sw.js`.
+- Puestos y sectores nuevos se agregan en la hoja *Puestos*: aparecen en la app al recargar.
+
 ## Versión 4: stock importado, depósitos y carga fluida
 
 ### Actualizar desde la v3

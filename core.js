@@ -96,7 +96,7 @@ const Sesion = {
 const Perfil = { publico: null, get actual() { return Sesion.p || this.publico; } };
 const puede = (...ks) => !!(Perfil.actual && ks.some(k => Perfil.actual.permisos.includes(k)));
 
-const ESCRITURAS = ['controlGuardar', 'controlEliminar', 'controlReasignar', 'faltanteEntregar', 'entregaRegistrar', 'articuloGuardar', 'stockIngreso', 'stockAjuste', 'configEppGuardar'];
+const ESCRITURAS = ['personaGuardar', 'controlGuardar', 'controlEliminar', 'controlReasignar', 'faltanteEntregar', 'entregaRegistrar', 'articuloGuardar', 'stockIngreso', 'stockAjuste', 'configEppGuardar'];
 
 async function api(accion, params) {
   if (!window.CONFIG || !CONFIG.API_URL) throw new ErrorApi('Falta configurar API_URL en config.js', true);

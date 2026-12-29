@@ -243,3 +243,7 @@ a.fila-b { text-decoration: none; color: inherit; }
 @media (min-width: 861px) and (max-width: 1020px) {
   .ri-1 .reloj-fecha { display: none; }
 }
+.pg1 { font-size: 1rem; padding: 8px 0 2px; }
+.p-act { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; }
+.p-act b { font-size: .92rem; min-width: 64px; }
+.p-act small { flex: 1 1 260px; font-size: .76rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
