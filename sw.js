@@ -1,5 +1,5 @@
-const VERSION = 'epp-v5';
-const BASE = ['./', 'index.html', 'app.css?v=5', 'epp.css?v=5', 'config.js?v=5', 'core.js?v=5', 'datos.js?v=5', 'graficos.js?v=5', 'vistas.js?v=5', 'inspeccion.js?v=5', 'stock.js?v=5', 'informes.js?v=5', 'cola.js?v=5', 'optimista.js?v=5', 'admin.js?v=5', 'app.js?v=5', 'logo-cmp.png', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
+const VERSION = 'epp-v6';
+const BASE = ['./', 'index.html', 'app.css?v=6', 'epp.css?v=6', 'config.js?v=6', 'core.js?v=6', 'datos.js?v=6', 'graficos.js?v=6', 'vistas.js?v=6', 'inspeccion.js?v=6', 'stock.js?v=6', 'informes.js?v=6', 'cola.js?v=6', 'optimista.js?v=6', 'admin.js?v=6', 'app.js?v=6', 'logo-cmp.png', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 const EXTERNOS = ['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'];
 
 self.addEventListener('install', e => {

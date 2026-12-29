@@ -241,7 +241,7 @@ const Tabla = {
 
 const VPersonas = {
   montar() {
-    $('#app').innerHTML = tarjeta(1, '', 'Personas', 'Cumplimiento de cada persona en el período y filtros elegidos · tocá una fila para ver su historial', '<div id="tPer"></div>');
+    $('#app').innerHTML = tarjeta(1, '', 'Personas', 'Cumplimiento de cada persona en el período y filtros elegidos · tocá una fila para ver su historial', '<div id="tPer"></div>', puede('informe.generar') ? '<button class="btn sm" id="perInf">' + ICON.informe + 'Informe de personas</button>' : '');
     this.t = Tabla.crear({
       cont: '#tPer', unidad: 'personas', placeholder: 'Buscar persona, sector, puesto…', orden: 'pct', dir: 1,
       filas: () => Datos.personasResumen(App.M, Filtros.estado, rangoActual()),
@@ -261,7 +261,11 @@ const VPersonas = {
       ]
     });
   },
-  actualizar() { this.t.render(); }
+  actualizar() {
+    this.t.render();
+    const bi = $('#perInf');
+    if (bi) bi.onclick = () => Informes.abrir('personas');
+  }
 };
 
 const VRegistros = {
